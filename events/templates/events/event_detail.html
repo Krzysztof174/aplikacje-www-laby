@@ -1,0 +1,38 @@
+{% extends 'events/base.html' %}
+
+{% block title %}{{ event.title }} – EventHub{% endblock %}
+
+{% block content %}
+    <div class="detail-view">
+        <a href="{% url 'events:event-list' %}" style="color: #0284c7; text-decoration: none;">&larr; Back to the event list</a>
+        <h1 style="margin-top: 15px;">{{ event.title }}</h1>
+        <span class="badge">{{ event.category.name }}</span>
+
+        <div class="meta" style="margin: 20px 0; font-size: 1rem;">
+            <p><strong>Date:</strong> {{ event.date|date:"l, d F Y, H:i" }}</p>
+            <p><strong>Location:</strong> {{ event.location }}</p>
+            <p><strong>Organizer:</strong> {{ event.organizer.get_full_name|default:event.organizer.username }}</p>
+            <p><strong>Available seats:</strong> {{ event.capacity }} people</p>
+            <p><strong>Price:</strong> {% if event.price == 0 %}Free{% else %}{{ event.price }} PLN{% endif %}</p>
+        </div>
+
+        <h3>Event description</h3>
+        <p style="white-space: pre-line; margin-top: 10px;">{{ event.description }}</p>
+
+        <div style="margin-top: 30px; padding: 20px; background-color: #f8fafc; border-radius: 6px;">
+            <h4>Want to attend?</h4>
+            <p>Ticket booking in the browser will be available soon through our REST API!</p>
+        </div>
+    </div>
+
+    <section class="related-events">
+        <h3>Similar events</h3>
+        <div class="event-grid">
+            {% for rel_event in related_events %}
+                {% include 'events/includes/event_card.html' with event=rel_event %}
+            {% empty %}
+                <p>There are no other events in this category.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

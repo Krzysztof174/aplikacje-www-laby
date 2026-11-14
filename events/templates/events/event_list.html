@@ -1,0 +1,30 @@
+{% extends 'events/base.html' %}
+
+{% block title %}{% if current_category %}{{ current_category.name }}{% else %}Current Events{% endif %} – EventHub{% endblock %}
+
+{% block content %}
+    <h2>{% if current_category %}Upcoming events: {{ current_category.name }}{% else %}Upcoming events{% endif %}</h2>
+    <p>Browse the latest conferences, workshops and industry meetups:</p>
+
+    <nav class="category-menu">
+        <a href="{% url 'events:event-list' %}" class="{% if not current_category %}active{% endif %}">All</a>
+        {% for category in categories %}
+            <a href="{% url 'events:events-by-category' category.slug %}" class="{% if current_category == category %}active{% endif %}">{{ category.name }}</a>
+        {% endfor %}
+    </nav>
+
+    <form method="get" action="{% url 'events:event-list' %}" class="search-form">
+        <input type="text" name="q" placeholder="Search by title..." value="{{ q|default:'' }}">
+        <button type="submit">Search</button>
+    </form>
+
+    {% if events %}
+        <div class="event-grid">
+            {% for event in events %}
+                {% include 'events/includes/event_card.html' %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="margin-top: 20px;">There are no published events at the moment.</p>
+    {% endif %}
+{% endblock %}

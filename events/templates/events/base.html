@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EventHub – Event Platform{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'events/css/style.css' %}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container">
+            <h1 class="logo"><a href="{% url 'events:event-list' %}">Event<span>Hub</span></a></h1>
+            <nav>
+                <a href="{% url 'events:event-list' %}">Events</a>
+                <a href="/admin/" target="_blank">Admin Panel</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 EventHub. Web Applications – Faculty of Mathematics and Computer Science, UWM.</p>
+        </div>
+    </footer>
+</body>
+</html>
