@@ -1,11 +1,23 @@
-from rest_framework.decorators import api_view
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from rest_framework import status
+from rest_framework import permissions, status
 from django.shortcuts import get_object_or_404
 from .models import Event, Category, Tag
+from .permissions import IsAdminOrReadOnly
 from .serializers import EventModelSerializer, EventListSerializer, CategorySerializer, TagSerializer
 
 
+@extend_schema(
+    methods=['GET'],
+    parameters=[
+        OpenApiParameter('category', int),
+        OpenApiParameter('tag', str),
+        OpenApiParameter('free', bool),
+    ],
+    responses=EventListSerializer(many=True)
+)
+@extend_schema(methods=['POST'], request=EventModelSerializer, responses={201: EventModelSerializer})
 @api_view(['GET', 'POST'])
 def event_list_create_api(request):
     if request.method == 'GET':
@@ -28,15 +40,22 @@ def event_list_create_api(request):
     elif request.method == 'POST':
         serializer = EventModelSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(organizer=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@extend_schema(request=EventModelSerializer, responses=EventModelSerializer)
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
 def event_detail_api(request, pk):
     queryset = Event.objects.select_related('category', 'organizer').prefetch_related('tags')
     event = get_object_or_404(queryset, pk=pk)
+
+    if request.method not in permissions.SAFE_METHODS and not (event.organizer == request.user or request.user.is_staff):
+        return Response(
+            {"detail": "You are not the organizer of this event. You are not allowed to modify it."},
+            status=status.HTTP_403_FORBIDDEN
+        )
 
     if request.method == 'GET':
         serializer = EventModelSerializer(event)
@@ -61,7 +80,9 @@ def event_detail_api(request, pk):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(request=CategorySerializer, responses=CategorySerializer(many=True))
 @api_view(['GET', 'POST'])
+@permission_classes([IsAdminOrReadOnly])
 def category_list_api(request):
     if request.method == 'GET':
         categories = Category.objects.all()
@@ -76,7 +97,9 @@ def category_list_api(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@extend_schema(request=CategorySerializer, responses=CategorySerializer)
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([IsAdminOrReadOnly])
 def category_detail_api(request, pk):
     category = get_object_or_404(Category, pk=pk)
 
@@ -101,7 +124,9 @@ def category_detail_api(request, pk):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(request=TagSerializer, responses=TagSerializer(many=True))
 @api_view(['GET', 'POST'])
+@permission_classes([IsAdminOrReadOnly])
 def tag_list_create_api(request):
     if request.method == 'GET':
         tags = Tag.objects.order_by('name')
